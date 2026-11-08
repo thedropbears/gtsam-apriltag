@@ -19,6 +19,7 @@
 #include "estimator.hpp"
 
 #include "conversion.hpp"
+#include "pose2_bounds_factor.hpp"
 
 #include <wpi/math/geometry/Pose3d.hpp>
 
@@ -59,6 +60,12 @@ Estimator::Estimator(const wpi::fields::Field & field, wpi::units::second_t wind
   smoother_ = IncrementalFixedLagSmoother(window_size.value(), params);  // times are in s
 
   imu_params_ = std::make_shared<PlanarGyroParams>(0.01, 0.01);
+
+  const auto centre_position = field_.GetOrigin();
+  min_x_ = -centre_position.X().value();
+  max_x_ = field_.GetLength().value() - centre_position.X().value();
+  min_y_ = -centre_position.Y().value();
+  max_y_ = field_.GetWidth().value() - centre_position.Y().value();
 }
 
 auto Estimator::Reset() -> void
@@ -66,6 +73,7 @@ auto Estimator::Reset() -> void
   // Make a new instance of the smoother
   smoother_ = IncrementalFixedLagSmoother(smoother_.smootherLag(), smoother_.params());
   initialised_ = false;
+  has_seen_fixed_tag_ = false;
 }
 
 auto Estimator::AddObservation(const TagObservation & obs) -> void
@@ -260,8 +268,14 @@ auto Estimator::ProcessCornersObservations() -> void
             ToGtsam(obs.camera_calibration), corner_noise);
           graph_.add(factor);
         }
+        has_seen_fixed_tag_ = true;
       } else {
         // Floating tag
+        // Don't add unless we have seen a fixed tag first, otherwise
+        // the result will be unconstrained
+        if (!has_seen_fixed_tag_) {
+          continue;
+        }
         for (const auto & [idx, image_corner] : std::views::enumerate(obs.corners)) {
           const auto corner_key = C(obs.tag_id * 10 + idx);
           const auto factor = gtsam::PlanarProjectionFactor2(
@@ -305,6 +319,9 @@ auto Estimator::AddOdomForObservation(wpi::units::second_t timestamp) -> void
     const auto delta = *odom - prev_sample->second;
     const auto prev_key = ToPoseKey(prev_sample->first);
     graph_.add(BetweenFactor<Pose2>(prev_key, obs_key, ToGtsam(delta), odometry_noise_));
+    graph_.add(Pose2BoundsFactor(
+      obs_key, min_x_, max_x_, min_y_, max_y_,
+      gtsam::noiseModel::Diagonal::Sigmas(gtsam::Vector2{0.0001, 0.0001})));
     const auto delta_to_current = odom_history.back().second - *odom;
     values_.insert(obs_key, ToGtsam(estimated_pose_ + delta_to_current));
     timestamps_[obs_key] = timestamp.value();

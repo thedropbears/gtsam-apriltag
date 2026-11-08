@@ -71,6 +71,10 @@ private:
   auto AddOdomForObservation(wpi::units::second_t timestamp) -> void;
 
   const wpi::fields::Field field_;
+  double min_x_;
+  double max_x_;
+  double min_y_;
+  double max_y_;
   gtsam::IncrementalFixedLagSmoother smoother_;
   gtsam::NonlinearFactorGraph graph_;
   gtsam::Values values_;
@@ -84,6 +88,7 @@ private:
 
   std::vector<int> floating_tags_;
   std::set<int> seen_floating_tags_;
+  bool has_seen_fixed_tag_ = false;
 
   Pose2d estimated_pose_;
 
