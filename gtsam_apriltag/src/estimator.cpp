@@ -47,6 +47,13 @@ namespace gtsam_apriltag
 {
 Estimator::Estimator(const wpi::fields::Field & field, wpi::units::second_t window_size)
 : field_(field),
+  field_limits_(
+    FieldLimits{
+      -field.GetOrigin().X().value(),
+      field.GetLength().value() - field.GetOrigin().X().value(),
+      -field.GetOrigin().Y().value(),
+      field.GetWidth().value() - field.GetOrigin().Y().value(),
+    }),
   interpolator_(wpi::math::TimeInterpolatableBuffer<Pose2d>(window_size)),
   odometry_noise_(gtsam::noiseModel::Diagonal::Sigmas(gtsam::Vector3{0.05, 0.05, 0.05}))
 {
@@ -60,12 +67,6 @@ Estimator::Estimator(const wpi::fields::Field & field, wpi::units::second_t wind
   smoother_ = IncrementalFixedLagSmoother(window_size.value(), params);  // times are in s
 
   imu_params_ = std::make_shared<PlanarGyroParams>(0.01, 0.01);
-
-  const auto centre_position = field_.GetOrigin();
-  min_x_ = -centre_position.X().value();
-  max_x_ = field_.GetLength().value() - centre_position.X().value();
-  min_y_ = -centre_position.Y().value();
-  max_y_ = field_.GetWidth().value() - centre_position.Y().value();
 }
 
 auto Estimator::Reset() -> void
@@ -74,6 +75,11 @@ auto Estimator::Reset() -> void
   smoother_ = IncrementalFixedLagSmoother(smoother_.smootherLag(), smoother_.params());
   initialised_ = false;
   has_seen_fixed_tag_ = false;
+}
+
+auto Estimator::EnforceFieldLimits(const bool enforce) -> void
+{
+  enforce_field_limits_ = enforce;
 }
 
 auto Estimator::AddObservation(const TagObservation & obs) -> void
@@ -118,6 +124,11 @@ auto Estimator::Update(
       PlanarGyroFactor::FromRotation(
         previous_pose_key_, pose_key, bias_key, imu_params_, ToGtsam(imu_delta), dt));
     graph_.add(PlanarGyroBiasFactor(previous_bias_key_, bias_key, imu_params_));
+    if (enforce_field_limits_) {
+      graph_.add(Pose2BoundsFactor(
+        pose_key, field_limits_.x_min, field_limits_.x_max, field_limits_.y_min,
+        field_limits_.y_max, gtsam::noiseModel::Diagonal::Sigmas(gtsam::Vector2{0.0001, 0.0001})));
+    }
 
     previous_pose_key_ = pose_key;
     previous_bias_key_ = bias_key;
@@ -319,9 +330,6 @@ auto Estimator::AddOdomForObservation(wpi::units::second_t timestamp) -> void
     const auto delta = *odom - prev_sample->second;
     const auto prev_key = ToPoseKey(prev_sample->first);
     graph_.add(BetweenFactor<Pose2>(prev_key, obs_key, ToGtsam(delta), odometry_noise_));
-    graph_.add(Pose2BoundsFactor(
-      obs_key, min_x_, max_x_, min_y_, max_y_,
-      gtsam::noiseModel::Diagonal::Sigmas(gtsam::Vector2{0.0001, 0.0001})));
     const auto delta_to_current = odom_history.back().second - *odom;
     values_.insert(obs_key, ToGtsam(estimated_pose_ + delta_to_current));
     timestamps_[obs_key] = timestamp.value();

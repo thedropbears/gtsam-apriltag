@@ -47,6 +47,14 @@ using wpi::math::Pose2d;
 using wpi::math::Rotation2d;
 using wpi::math::Twist2d;
 
+struct FieldLimits
+{
+  double x_min;
+  double x_max;
+  double y_min;
+  double y_max;
+};
+
 class Estimator
 {
 public:
@@ -63,6 +71,7 @@ public:
   auto Print() const -> void;
   auto SetOdometryStdDevs(const double x, const double y, const double theta) -> void;
   auto SetFloatingTagIds(const std::vector<int> floating_tags) -> void;
+  auto EnforceFieldLimits(const bool enforce) -> void;
 
 private:
   auto ProcessObservations() -> void;
@@ -71,10 +80,8 @@ private:
   auto AddOdomForObservation(wpi::units::second_t timestamp) -> void;
 
   const wpi::fields::Field field_;
-  double min_x_;
-  double max_x_;
-  double min_y_;
-  double max_y_;
+  const FieldLimits field_limits_;
+  bool enforce_field_limits_ = true;
   gtsam::IncrementalFixedLagSmoother smoother_;
   gtsam::NonlinearFactorGraph graph_;
   gtsam::Values values_;

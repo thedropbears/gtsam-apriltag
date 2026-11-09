@@ -6,9 +6,11 @@ classes:
       Estimator:
       AddObservation:
       AddCornersObservation:
+      EnforceFieldLimits:
       GetPose:
       Print:
       Reset:
       SetFloatingTagIds:
       SetOdometryStdDevs:
       Update:
+  gtsam_apriltag::FieldLimits:
