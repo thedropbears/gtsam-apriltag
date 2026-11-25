@@ -7,8 +7,8 @@ requires = [
     "hatch-meson",
     "hatch-robotpy",
     "hatch-nativelib",
-    "wpilib==2027.0.0a7",
-    "robotpy-fields==2027.0.0a7",
+    "wpilib==2027.0.0a8",
+    "robotpy-fields==2027.0.0a8",
 ]
 
 
@@ -18,7 +18,7 @@ dynamic = ["version"]
 description = "GTSAM based AprilTag localisation for RobotPy"
 license = "BSD-3-Clause"
 dependencies = [
-    "wpilib==2027.0.0a7",
+    "wpilib==2027.0.0a8",
 ]
 
 [[project.authors]]
