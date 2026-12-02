@@ -40,14 +40,14 @@ packages = ["gtsam_apriltag"]
 
 [[tool.hatch.build.hooks.robotpy.maven_lib_download]]
 artifact_id = "gtsam-cpp"
-group_id = "release.org.wpilib.thirdparty.gtsam"
-repo_url = "https://frcmaven.wpi.edu"
+group_id = "org.wpilib.thirdparty.gtsam"
+repo_url = "https://frcmaven.wpi.edu/release"
 version = "2027-4.3-7"
 staticlibs = [
-  "cephes-gtsamRelWithDebInfo",
-  "gtsam_unstableRelWithDebInfo",
-  "gtsamRelWithDebInfo",
-  "metis-gtsamRelWithDebInfo",
+  "libcephes-gtsamRelWithDebInfo",
+  "libgtsam_unstableRelWithDebInfo",
+  "libgtsamRelWithDebInfo",
+  "libmetis-gtsamRelWithDebInfo",
 ]
 extract_to = "gtsam"
 
