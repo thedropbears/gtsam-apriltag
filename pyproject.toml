@@ -42,12 +42,12 @@ packages = ["gtsam_apriltag"]
 artifact_id = "gtsam-cpp"
 group_id = "org.wpilib.thirdparty.gtsam"
 repo_url = "https://frcmaven.wpi.edu/release"
-version = "2027-4.3-7"
+version = "2027-4.3-8"
 staticlibs = [
-  "libcephes-gtsamRelWithDebInfo",
-  "libgtsam_unstableRelWithDebInfo",
-  "libgtsamRelWithDebInfo",
-  "libmetis-gtsamRelWithDebInfo",
+  "cephes-gtsamRelWithDebInfo",
+  "gtsam_unstableRelWithDebInfo",
+  "gtsamRelWithDebInfo",
+  "metis-gtsamRelWithDebInfo",
 ]
 extract_to = "gtsam"
 
